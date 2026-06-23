@@ -1,0 +1,10 @@
+# Dependencies
+node_modules/
+
+# Local environment variables and private keys
+.env
+
+# XAMPP / Local development logs or temp files
+*.log
+.DS_Store
+Thumbs.db
