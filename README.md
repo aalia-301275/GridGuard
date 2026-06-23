@@ -1,119 +1,109 @@
-# GridGuard — Setup Guide (XAMPP + Node.js)
+# GridGuard — Setup Guide (Cloud Supabase + Node.js)
 
 ## What you need
-- XAMPP installed with MySQL running (port 3306)
-- Node.js installed (https://nodejs.org — download LTS)
+
+* Node.js installed ([https://nodejs.org](https://nodejs.org) — download LTS version)
+* A browser to access the application link or run files locally
 
 ---
 
-## Step 1 — Folder structure
+## Step 1 — Project Directory Layout
 
-Place the files like this:
+Make sure your project workspace matches the modern decoupled repository structure:
 
 ```
-gridguard/
+gridguard_xampp/
 ├── frontend/
-│   └── index.html
+│   ├── index.html        (Web UI interface layout)
+│   └── ...               (CSS/JS styling and asset logics)
 └── backend/
-    ├── server.js
-    ├── db.js
-    ├── .env
-    ├── package.json
+    ├── server.js         (Express middleware framework)
+    ├── db.js             (Supabase Cloud connection client)
+    ├── .env              (Secure database key configurations)
+    ├── package.json      (Node runtime tracking registry)
     └── routes/
-        ├── auth.js
-        ├── scenarios.js
-        └── bill.js
+        ├── auth.js       (Supabase secure user auth engine)
+        ├── scenarios.js  (Grid scenario cloud CRUD controller)
+        └── bill.js       (SEC utility calculation router)
+
 ```
 
 ---
 
-## Step 2 — Install packages
+## Step 2 — Environment System Configuration (`.env`)
 
-Open Command Prompt inside the backend folder:
+Create or update the `.env` configuration file inside your `/backend` directory. This file holds the gateway keys that safely connect your local server straight to your remote cloud database layer:
 
-```
-cd gridguard/backend
-npm install
-```
-
-That installs all packages from package.json automatically.
-
----
-
-## Step 3 — Check .env settings
-
-Open .env — the defaults work for a standard XAMPP install:
-
-```
+```env
 PORT=3000
-JWT_SECRET=gridguard_secret_key_change_this_before_demo
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=
-DB_NAME=gridguard
-```
+JWT_SECRET=gridguard_secret_key_change_this
 
-If you set a password for MySQL root in XAMPP, add it to DB_PASSWORD.
-
----
-
-## Step 4 — Start XAMPP MySQL
-
-Open XAMPP Control Panel and click Start next to MySQL.
-You do NOT need to create the database manually — the backend creates it automatically.
-
----
-
-## Step 5 — Start the backend
-
-In Command Prompt inside the backend folder:
+SUPABASE_URL=https://esxikgwgtdrhxxasbwa.supabase.co
+SUPABASE_SERVICE_KEY=YOUR_SECURE_SUPABASE_SERVICE_ROLE_KEY
 
 ```
-node server.js
+
+> ⚠️ **Security Warning:** Keep the `SUPABASE_SERVICE_KEY` secret. Do not post or expose this token publicly, as it grants admin bypass management rights to your database schemas.
+
+---
+
+## Step 3 — Install App Packages
+
+Open your system terminal or command prompt inside the project's backend directory and run the initialization commands:
+
+```bash
+cd backend
+npm install
+
 ```
 
-You should see:
-  MySQL connected. Tables ready.
-  GridGuard running at http://localhost:3000
+This download pipeline automatically pulls down the runtime dependencies listed in your `package.json`, including the `@supabase/supabase-js` database driver client and the `uuid` package tracking identifiers.
 
 ---
 
-## Step 6 — Open the app
+## Step 4 — Launch the Backend Server Pipeline
 
-Go to http://localhost:3000 in your browser.
+With your environmental variables mapped out and packages deployed, initialize the application execution runtime:
 
----
+```bash
+npm run dev
 
-## Verify the database was created
+```
 
-1. Open XAMPP and click Admin next to MySQL (opens phpMyAdmin)
-2. You should see a database called gridguard on the left
-3. Inside it: gridguard_users, gridguard_scenarios, gridguard_bills
+Upon a successful hand-shake initialization sequence, your command console will display the following live logs:
 
----
+```text
+[nodemon] starting `node server.js`
+Supabase cloud database connected successfully.
 
-## Demo account
+GridGuard running at http://localhost:3000
+Health check:        http://localhost:3000/api/health
 
-Register any account through the app, or use the demo button which logs in with:
-  Email:    demo@gridguard.app
-  Password: demo123
-
-Note: the demo account must be registered first through the Sign Up page.
+```
 
 ---
 
-## API endpoints
+## Step 5 — Run and Evaluate the Application Interface
 
-| Method | Endpoint | Auth |
-|--------|----------|------|
-| POST | /api/auth/register | No |
-| POST | /api/auth/login | No |
-| GET  | /api/auth/me | Yes |
-| POST | /api/scenarios | Yes |
-| GET  | /api/scenarios | Yes |
-| DELETE | /api/scenarios/:id | Yes |
-| POST | /api/bill | Yes |
-| GET  | /api/bill | Yes |
-| GET  | /api/bill/:month | Yes |
-| GET  | /api/health | No |
+Because modern browsers block cross-network communication between public cloud deployments (`https://grid-guard-inky.vercel.app`) and local network loopback addresses (`http://localhost:3000`), use the local workspace flow to perform evaluations and demo submissions seamlessly:
+
+1. Keep your backend terminal window running (`npm run dev`).
+2. Navigate into your local `/frontend/` folder in your file explorer.
+3. Double-click **`index.html`** to load it directly in your web browser.
+4. Interact with the signup, authorization dashboard, power simulation variables, and utility track sheets. Every submission will record securely to your cloud database cluster in real-time.
+
+---
+
+## System API Routing Framework
+
+| Protocol Method | Routing Endpoint | Secure JWT Filter | Cloud Database Target |
+| --- | --- | --- | --- |
+| **POST** | `/api/auth/register` | No | `gridguard_users` |
+| **POST** | `/api/auth/login` | No | `gridguard_users` |
+| **GET** | `/api/auth/me` | **Yes** | Identity Matching Validation |
+| **POST** | `/api/scenarios` | **Yes** | `gridguard_scenarios` (Insert) |
+| **GET** | `/api/scenarios` | **Yes** | `gridguard_scenarios` (Query) |
+| **DELETE** | `/api/scenarios/:id` | **Yes** | `gridguard_scenarios` (Remove) |
+| **POST** | `/api/bill` | **Yes** | `gridguard_bills` (Upsert logic) |
+| **GET** | `/api/bill` | **Yes** | `gridguard_bills` (Read) |
+| **GET** | `/api/health` | No | Operational Infrastructure Check |
