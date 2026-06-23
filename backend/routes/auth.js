@@ -1,22 +1,15 @@
-// routes/auth.js
-// POST /api/auth/register  — create account
-// POST /api/auth/login     — login, returns JWT
-// GET  /api/auth/me        — check token is still valid
-
-const express = require('express');
-const bcrypt  = require('bcryptjs');
-const jwt     = require('jsonwebtoken');
-const { getPool } = require('../db');
+require('dotenv').config();
+const express  = require('express');
+const bcrypt   = require('bcryptjs');
+const jwt      = require('jsonwebtoken');
+const { supabase } = require('../db');
 
 const router = express.Router();
 
-// ── requireAuth middleware ────────────────────────────────────────────────────
-// Import this in other route files to protect endpoints.
-// Checks the Authorization: Bearer <token> header on every request.
+// Middleware rule to secure other routes (verifies if a user is logged in)
 function requireAuth(req, res, next) {
   const header = req.headers.authorization;
   if (!header) return res.status(401).json({ error: 'No token provided' });
-
   const token = header.split(' ')[1];
   try {
     req.user = jwt.verify(token, process.env.JWT_SECRET);
@@ -26,63 +19,61 @@ function requireAuth(req, res, next) {
   }
 }
 
-// ── POST /api/auth/register ───────────────────────────────────────────────────
+// 1. REGISTER NEW USER
 router.post('/register', async (req, res) => {
   const { name, email, password } = req.body;
-
   if (!name || !email || !password)
-    return res.status(400).json({ error: 'Name, email and password are required' });
+    return res.status(400).json({ error: 'All fields required' });
   if (password.length < 6)
     return res.status(400).json({ error: 'Password must be at least 6 characters' });
 
   try {
-    const pool = getPool();
+    // Look up if user already exists in Supabase
+    const { data: existing } = await supabase
+      .from('gridguard_users')
+      .select('id')
+      .eq('email', email)
+      .maybeSingle();
 
-    // Check if email already exists
-    const [rows] = await pool.execute(
-      'SELECT id FROM gridguard_users WHERE email = ?', [email]
-    );
-    if (rows.length > 0)
+    if (existing)
       return res.status(409).json({ error: 'An account with this email already exists' });
 
-    // Hash password before storing
+    // Encrypt the password and save to the cloud
     const hashed = await bcrypt.hash(password, 10);
-
-    await pool.execute(
-      'INSERT INTO gridguard_users (name, email, password) VALUES (?, ?, ?)',
-      [name, email, hashed]
-    );
+    await supabase
+      .from('gridguard_users')
+      .insert([{ name, email, password: hashed }]);
 
     res.status(201).json({ message: 'Account created successfully' });
-
   } catch (err) {
     console.error('Register error:', err);
     res.status(500).json({ error: 'Server error during registration' });
   }
 });
 
-// ── POST /api/auth/login ──────────────────────────────────────────────────────
+// 2. USER LOGIN
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
-
   if (!email || !password)
-    return res.status(400).json({ error: 'Email and password are required' });
+    return res.status(400).json({ error: 'Email and password required' });
 
   try {
-    const pool = getPool();
+    // Fetch the user data from Supabase
+    const { data: user } = await supabase
+      .from('gridguard_users')
+      .select('*')
+      .eq('email', email)
+      .maybeSingle();
 
-    const [rows] = await pool.execute(
-      'SELECT * FROM gridguard_users WHERE email = ?', [email]
-    );
-    if (rows.length === 0)
+    if (!user)
       return res.status(401).json({ error: 'No account found with that email' });
 
-    const user = rows[0];
+    // Compare encrypted text password with stored hash
     const match = await bcrypt.compare(password, user.password);
     if (!match)
       return res.status(401).json({ error: 'Incorrect password' });
 
-    // Sign JWT with user id, name and email
+    // Generate a secure JWT session token valid for 7 days
     const token = jwt.sign(
       { userId: user.id, name: user.name, email: user.email },
       process.env.JWT_SECRET,
@@ -90,14 +81,13 @@ router.post('/login', async (req, res) => {
     );
 
     res.json({ token, user: { name: user.name, email: user.email } });
-
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ error: 'Server error during login' });
   }
 });
 
-// ── GET /api/auth/me ──────────────────────────────────────────────────────────
+// 3. GET CURRENT PROFILE DATA
 router.get('/me', requireAuth, (req, res) => {
   res.json({ user: { name: req.user.name, email: req.user.email } });
 });
